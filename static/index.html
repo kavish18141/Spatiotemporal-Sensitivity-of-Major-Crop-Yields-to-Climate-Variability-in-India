@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CropSense – AI Crop Yield Dashboard</title>
+  <meta name="description" content="Predict crop yield and get optimal climate recommendations powered by XGBoost AI." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ░░ Background ░░ -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ░░ Header ░░ -->
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon">🌾</span>
+      <span class="logo-text">CropSense<span class="logo-ai"> AI</span></span>
+    </div>
+    <nav class="model-badge" id="modelBadge">
+      <span class="badge-dot"></span>
+      <span id="modelMetrics">XGBoost — loading…</span>
+    </nav>
+  </header>
+
+  <!-- ░░ Hero ░░ -->
+  <section class="hero">
+    <h1 class="hero-title">Predict. Optimise. <span class="accent">Grow.</span></h1>
+    <p class="hero-sub">AI-powered crop yield prediction &amp; best-climate recommendations for your field.</p>
+  </section>
+
+  <!-- ░░ Main Layout ░░ -->
+  <main class="main-grid">
+
+    <!-- ── Input Panel ── -->
+    <section class="panel glass" id="inputPanel">
+      <h2 class="panel-title">
+        <span class="panel-icon">📋</span> Field Parameters
+      </h2>
+
+      <form id="yieldForm" autocomplete="off">
+
+        <!-- Row 1: Location -->
+        <div class="form-row">
+          <div class="form-group" id="stateGroup">
+            <label for="state">State</label>
+            <div class="select-wrap">
+              <select id="state" name="state" required>
+                <option value="" disabled selected>Select state</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" id="districtGroup">
+            <label for="district">District</label>
+            <div class="select-wrap">
+              <select id="district" name="district" required>
+                <option value="" disabled selected>Select district</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Crop + Season -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="crop">Crop</label>
+            <div class="select-wrap">
+              <select id="crop" name="crop" required>
+                <option value="" disabled selected>Select crop</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="season">Season</label>
+            <div class="select-wrap">
+              <select id="season" name="season" required>
+                <option value="" disabled selected>Select season</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Soil + Area -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="soil_type">Soil Type</label>
+            <div class="select-wrap">
+              <select id="soil_type" name="soil_type" required>
+                <option value="" disabled selected>Select soil type</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="area">Area (hectares)</label>
+            <input type="number" id="area" name="area" min="0.1" max="100" step="0.1" placeholder="e.g. 5.0" required />
+          </div>
+        </div>
+
+        <!-- Climate Sliders -->
+        <div class="sliders-section">
+          <h3 class="sliders-title">Current Climate Conditions</h3>
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="temperature">🌡️ Temperature</label>
+              <span class="slider-val" id="tempVal">30.0 °C</span>
+            </div>
+            <input type="range" id="temperature" name="temperature" min="20" max="50" step="0.5" value="30" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="rainfall">🌧️ Rainfall</label>
+              <span class="slider-val" id="rainVal">150.0 mm</span>
+            </div>
+            <input type="range" id="rainfall" name="rainfall" min="50" max="300" step="1" value="150" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-label-row">
+              <label for="humidity">💧 Humidity</label>
+              <span class="slider-val" id="humVal">60.0 %</span>
+            </div>
+            <input type="range" id="humidity" name="humidity" min="40" max="90" step="0.5" value="60" />
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" id="predictBtn">
+            <span class="btn-icon">⚡</span> Predict Yield
+          </button>
+          <button type="button" class="btn btn-secondary" id="recommendBtn">
+            <span class="btn-icon">🔍</span> Best Climate
+          </button>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- ── Results Panel ── -->
+    <section class="results-col">
+
+      <!-- Yield Result Card -->
+      <div class="panel glass result-card" id="yieldCard">
+        <div class="result-placeholder" id="yieldPlaceholder">
+          <div class="placeholder-icon">🌱</div>
+          <p>Fill in the field parameters and click <strong>Predict Yield</strong> to see results.</p>
+        </div>
+        <div class="result-content hidden" id="yieldResult">
+          <p class="result-label">Predicted Crop Yield</p>
+          <div class="yield-display">
+            <span class="yield-number" id="yieldNumber">—</span>
+            <span class="yield-unit">t/ha</span>
+          </div>
+          <div class="yield-meta" id="yieldMeta"></div>
+          <div class="gauge-wrap">
+            <div class="gauge" id="yieldGauge">
+              <div class="gauge-fill" id="gaugeFill"></div>
+              <div class="gauge-needle" id="gaugeNeedle"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>Low</span><span>Medium</span><span>High</span>
+            </div>
+          </div>
+        </div>
+        <div class="loading-overlay hidden" id="yieldLoading">
+          <div class="spinner"></div><p>Predicting…</p>
+        </div>
+      </div>
+
+      <!-- Recommendation Card -->
+      <div class="panel glass result-card" id="recommendCard">
+        <div class="result-placeholder" id="recPlaceholder">
+          <div class="placeholder-icon">🌤️</div>
+          <p>Click <strong>Best Climate</strong> to discover optimal growing conditions for your selected crop.</p>
+        </div>
+        <div class="result-content hidden" id="recResult">
+          <p class="result-label">Optimal Climate Conditions</p>
+          <div class="climate-grid">
+            <div class="climate-item" id="ci-temp">
+              <span class="ci-icon">🌡️</span>
+              <span class="ci-label">Temperature</span>
+              <span class="ci-val" id="recTemp">—</span>
+              <span class="ci-unit">°C</span>
+            </div>
+            <div class="climate-item" id="ci-rain">
+              <span class="ci-icon">🌧️</span>
+              <span class="ci-label">Rainfall</span>
+              <span class="ci-val" id="recRain">—</span>
+              <span class="ci-unit">mm</span>
+            </div>
+            <div class="climate-item" id="ci-hum">
+              <span class="ci-icon">💧</span>
+              <span class="ci-label">Humidity</span>
+              <span class="ci-val" id="recHum">—</span>
+              <span class="ci-unit">%</span>
+            </div>
+          </div>
+          <div class="rec-yield-row">
+            <div class="rec-compare">
+              <div class="rec-compare-item">
+                <span class="rc-label">Current Yield</span>
+                <span class="rc-val rc-current" id="rcCurrentYield">—</span>
+              </div>
+              <div class="rc-arrow">→</div>
+              <div class="rec-compare-item">
+                <span class="rc-label">Max Possible Yield</span>
+                <span class="rc-val rc-max" id="rcMaxYield">—</span>
+              </div>
+            </div>
+            <div class="improvement-badge" id="improvementBadge"></div>
+          </div>
+        </div>
+        <div class="loading-overlay hidden" id="recLoading">
+          <div class="spinner"></div><p>Analysing…</p>
+        </div>
+      </div>
+
+      <!-- Model Stats Card -->
+      <div class="panel glass stats-card" id="statsCard">
+        <h3 class="stats-title"><span>📊</span> Model Performance</h3>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-label">R² Score</span>
+            <span class="stat-val green" id="statR2">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">MAE</span>
+            <span class="stat-val yellow" id="statMAE">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">RMSE</span>
+            <span class="stat-val orange" id="statRMSE">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Algorithm</span>
+            <span class="stat-val blue">XGBoost</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ░░ Toast ░░ -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
